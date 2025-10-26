@@ -1,0 +1,44 @@
+version: '3.9'
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: devices
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: ["--default-authentication-plugin=mysql_native_password", "--mysql-native-password=ON"]
+
+  backend:
+    build: ./backend
+    depends_on:
+      - mysql
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=mysql
+      - DB_USER=app
+      - DB_PASSWORD=app
+      - DB_NAME=devices
+      - DB_PORT=3306
+      - PORT=3001
+      - CORS_ORIGIN=http://localhost:5173
+    ports:
+      - "3001:3001"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_BASE=http://localhost:3001/api
+      - VITE_WS_BASE=http://localhost:3001
+    ports:
+      - "5173:5173"
+
+volumes:
+  mysql_data:
